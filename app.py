@@ -1,12 +1,22 @@
-from flask import Flask, render_template, request, redirect, url_for, session, flash, jsonify
-from flask_sqlalchemy import SQLAlchemy
-from werkzeug.security import generate_password_hash, check_password_hash
+import json
+import os
+import re
 from datetime import datetime, timedelta
 from functools import wraps
-import os
-import json
-import re
+
+from flask import (
+    Flask,
+    flash,
+    jsonify,
+    redirect,
+    render_template,
+    request,
+    session,
+    url_for,
+)
+from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy.orm import aliased
+from werkzeug.security import check_password_hash, generate_password_hash
 
 app = Flask(__name__)
 app.secret_key = 'buyme-secret-key-change-in-prod'
@@ -754,7 +764,7 @@ def cancel_item(item_id):
 def place_bid(item_id):
     item = Item.query.get_or_404(item_id)
 
-    if item.status != 'active':
+    if item.status != 'active' or item.end_time <= datetime.utcnow():
         flash('This auction is no longer active.', 'danger')
         return redirect(url_for('item_detail', item_id=item_id))
     if item.seller_id == session['user_id']:
