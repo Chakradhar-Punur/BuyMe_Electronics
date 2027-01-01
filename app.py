@@ -1,12 +1,22 @@
-from flask import Flask, render_template, request, redirect, url_for, session, flash, jsonify
-from flask_sqlalchemy import SQLAlchemy
-from werkzeug.security import generate_password_hash, check_password_hash
+import json
+import os
+import re
 from datetime import datetime, timedelta
 from functools import wraps
-import os
-import json
-import re
+
+from flask import (
+    Flask,
+    flash,
+    jsonify,
+    redirect,
+    render_template,
+    request,
+    session,
+    url_for,
+)
+from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy.orm import aliased
+from werkzeug.security import check_password_hash, generate_password_hash
 
 app = Flask(__name__)
 app.secret_key = 'buyme-secret-key-change-in-prod'
@@ -754,7 +764,7 @@ def cancel_item(item_id):
 def place_bid(item_id):
     item = Item.query.get_or_404(item_id)
 
-    if item.status != 'active':
+    if item.status != 'active' or item.end_time <= datetime.utcnow():
         flash('This auction is no longer active.', 'danger')
         return redirect(url_for('item_detail', item_id=item_id))
     if item.seller_id == session['user_id']:
@@ -892,6 +902,9 @@ def rep_answer_question(question_id):
 @role_required('customer_rep', 'admin')
 def rep_edit_user(user_id):
     user = User.query.get_or_404(user_id)
+    if session['role'] != 'admin' and user.role != 'buyer_seller':
+        flash('You can only edit buyer/seller accounts.', 'danger')
+        return redirect(url_for('rep_dashboard'))
     if request.method == 'POST':
         user.username = request.form['username'].strip()
         user.email    = request.form['email'].strip()
@@ -997,7 +1010,7 @@ def admin_dashboard():
     )
 
     reps = User.query.filter_by(role='customer_rep').all()
-    categories = Category.query.order_by(Category.parent_id.asc().nullsfirst(), Category.name.asc()).all()
+    categories = Category.query.order_by(Category.parent_id.asc(), Category.name.asc()).all()
     return render_template('admin_dashboard.html',
                            total_earnings=total_earnings,
                            earnings_by_cat=earnings_by_cat,
