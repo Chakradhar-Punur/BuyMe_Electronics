@@ -902,6 +902,9 @@ def rep_answer_question(question_id):
 @role_required('customer_rep', 'admin')
 def rep_edit_user(user_id):
     user = User.query.get_or_404(user_id)
+    if session['role'] != 'admin' and user.role != 'buyer_seller':
+        flash('You can only edit buyer/seller accounts.', 'danger')
+        return redirect(url_for('rep_dashboard'))
     if request.method == 'POST':
         user.username = request.form['username'].strip()
         user.email    = request.form['email'].strip()
