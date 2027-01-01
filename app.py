@@ -1010,7 +1010,7 @@ def admin_dashboard():
     )
 
     reps = User.query.filter_by(role='customer_rep').all()
-    categories = Category.query.order_by(Category.parent_id.asc().nullsfirst(), Category.name.asc()).all()
+    categories = Category.query.order_by(Category.parent_id.asc(), Category.name.asc()).all()
     return render_template('admin_dashboard.html',
                            total_earnings=total_earnings,
                            earnings_by_cat=earnings_by_cat,
